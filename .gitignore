@@ -1,0 +1,4 @@
+dist/
+build/
+vendor/7za.exe
+tests/mock_adb.exe
