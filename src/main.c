@@ -798,7 +798,9 @@ int wmain(int argc, wchar_t **argv)
         usage(); return 0;
     }
     if (!_wcsicmp(argv[1], L"-v") || !_wcsicmp(argv[1], L"--version")) {
-        outw(L"%s\n", QIT_VER); return 0;
+        outw(L"%s\n", QIT_VER);
+        outw(L"© 2026 Quiddre (LZM). All Rights Reserved.\n");
+        outw(L"本软件为 Quiddre 生态系统的一部分，遵循开源协议，30年不闭源。\n"); return 0;
     }
     outw(L"未知命令: %s\n\n", argv[1]);
     usage();
