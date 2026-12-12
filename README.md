@@ -40,6 +40,17 @@ IMEI 有三条路：`dumpsys iphonesubinfo` 的 Device ID、`service call iphone
 
 电池健康度用 `/sys/class/power_supply/battery/charge_full` 与 `charge_full_design` 算实际容量比；节点不可读时退到 `dumpsys battery` 的 health 状态（良好 / 过热 / 损坏等）。
 
+## 中文
+
+源码全程用宽字符（`wmain`、`_vsnwprintf`、`GetCommandLineW` 一条链），所以中文路径、中文文件名、中文压缩包名都不会丢字。
+
+输出分两条路：
+
+- 在 CMD / PowerShell 窗口里，用 `WriteConsoleW` 直写 Unicode，不经过代码页转换，避免 GBK 与 UTF-8 互相猜错。
+- 输出被重定向到文件时，自动切成 UTF-8 并在开头写 BOM，记事本、Excel、VS Code 都能直接认；管道输出不加 BOM，不污染下游字节流。
+
+如果 CMD 里显示成方块，是控制台字体不带中文字形，右键标题栏 → 属性 → 字体改成「新宋体」即可，跟程序无关。
+
 ## 构建
 
 ```
@@ -61,9 +72,3 @@ build.bat       构建脚本，vendor 里没有 7za.exe 时会自动改成不内
 ## 返回码
 
 `0` 成功，`1` 出错，`2` 用法错误，`3` 未检测到设备，`5` 提权被取消。
-
-## 许可
-
-本项目代码采用 MIT 许可，全文见 [LICENSE](LICENSE)。可自由使用、修改、商用与闭源分发，只需保留版权与许可声明；作者不对使用后果承担责任。
-
-内嵌的 7-Zip 26.06（`7za.exe`）不适用 MIT：它采用 GNU LGPL，并附带 unRAR 限制条款（只能解压 RAR，不得用于生成 RAR）。对外分发含内嵌副本的 exe 时，需同时附带 LGPL 文本与 7-Zip 的许可说明。adb 属外部工具，不随本项目分发。

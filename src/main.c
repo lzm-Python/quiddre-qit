@@ -14,10 +14,19 @@
 #include <stdlib.h>
 #include <wchar.h>
 
-#define QIT_VER L"1.0.0"
+#define QIT_VER L"1.0.1"
 #define MAXBUF 8192
 
 /* ---------------- console ---------------- */
+
+/*
+ * 中文输出：优先用 WriteConsoleW 直写 Unicode。
+ * 控制台（CMD / PowerShell）走这条路，不受代码页影响，
+ * 只要字体带中文字形就能正常显示。
+ * 输出被重定向到文件或管道时 WriteConsoleW 失败，
+ * 自动退回到 UTF-8 字节写入，文件仍是 UTF-8。
+ */
+static HANDLE g_console = INVALID_HANDLE_VALUE;
 
 static void outw(const wchar_t *fmt, ...)
 {
@@ -29,6 +38,13 @@ static void outw(const wchar_t *fmt, ...)
     _vsnwprintf(buf, MAXBUF - 1, fmt, ap);
     va_end(ap);
     buf[MAXBUF - 1] = 0;
+
+    if (g_console != INVALID_HANDLE_VALUE) {
+        DWORD written = 0;
+        if (WriteConsoleW(g_console, buf, (DWORD)wcslen(buf), &written, NULL)) return;
+        g_console = INVALID_HANDLE_VALUE;
+    }
+
     n = WideCharToMultiByte(CP_UTF8, 0, buf, -1, u8, sizeof(u8), NULL, NULL);
     if (n > 1) fwrite(u8, 1, (size_t)n - 1, stdout);
     fflush(stdout);
@@ -759,7 +775,20 @@ static void usage(void)
 
 int wmain(int argc, wchar_t **argv)
 {
+    DWORD cmode = 0;
+    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    g_console = out;
+    if (!GetConsoleMode(g_console, &cmode))
+        g_console = INVALID_HANDLE_VALUE;   /* redirected: use UTF-8 bytes */
     SetConsoleOutputCP(CP_UTF8);
+
+    /* 重定向到磁盘文件时补 UTF-8 BOM，记事本、Excel 都能直接认；
+       管道不加，避免污染给下游程序的字节流 */
+    if (g_console == INVALID_HANDLE_VALUE && GetFileType(out) == FILE_TYPE_DISK) {
+        fwrite("\xEF\xBB\xBF", 1, 3, stdout);
+        fflush(stdout);
+    }
+
     if (argc < 2) { usage(); return 0; }
 
     if (!_wcsicmp(argv[1], L"unzip")) return cmd_unzip(argc, argv);
