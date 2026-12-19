@@ -1,4 +1,7 @@
-/* mock adb for QIT info parsing test */
+/* mock adb for QIT info parsing test
+ * 用法：set QIT_ADB=<这个 exe>，然后 quiddreQIT info
+ * 假装插了一台三星 SM-G955F，用来验证字段解析，不碰真机
+ */
 #include <stdio.h>
 #include <string.h>
 
@@ -16,25 +19,55 @@ static void prop(const char *k)
     else puts("");
 }
 
+static void parcel(const char *imei)
+{
+    int i, n = (int)strlen(imei);
+    puts("Result: Parcel(");
+    for (i = 0; i < n; i += 4) {
+        int k;
+        printf("  0x%08x: ", i * 4);
+        for (k = 0; k < 4; k++) {
+            int idx = i + k;
+            if (idx < n) printf("00%02x ", (unsigned char)imei[idx]);
+            else printf("0000 ");
+        }
+        printf("\n");
+    }
+    puts("   )");
+}
+
 int main(int argc, char **argv)
 {
     const char *a = argc > 1 ? argv[1] : "";
+    const char *sh = argc > 4 ? argv[4] : "";
+
     if (argc > 1 && !strcmp(a, "devices")) {
         puts("List of devices attached");
         puts("R58M12ABCDE\tdevice product:dream2lte model:SM_G955F");
         puts("");
         return 0;
     }
-    if (argc > 4 && !strcmp(argv[4], "getprop")) { prop(argc > 5 ? argv[5] : ""); return 0; }
-    if (argc > 1 && !strcmp(a, "get-serialno")) { puts("R58M12ABCDE"); return 0; }
-    if (argc > 4 && !strcmp(argv[4], "cat")) {
-        if (strstr(argv[5], "charge_full_design")) puts("3500000");
-        else if (strstr(argv[5], "charge_full")) puts("3210000");
+    if (!strcmp(a, "get-serialno") || (argc > 3 && !strcmp(argv[3], "get-serialno"))) {
+        puts("R58M12ABCDE");
+        return 0;
+    }
+    if (!strcmp(sh, "getprop")) { prop(argc > 5 ? argv[5] : ""); return 0; }
+
+    if (!strcmp(sh, "cat") && argc > 5) {
+        const char *p = argv[5];
+        if (strstr(p, "charge_full_design")) puts("3500000");
+        else if (strstr(p, "charge_full")) puts("3210000");
+        else if (strstr(p, "wlan0/address")) puts("ac:5f:3e:11:22:33");
+        else if (strstr(p, "hci0/address")) puts("ac:5f:3e:44:55:66");
         else puts("");
         return 0;
     }
-    if (argc > 4 && !strcmp(argv[4], "dumpsys")) {
-        if (argc > 5 && !strcmp(argv[5], "battery")) {
+    if (!strcmp(sh, "settings") && argc > 5 && !strcmp(argv[5], "get")) {
+        puts("null");
+        return 0;
+    }
+    if (!strcmp(sh, "dumpsys") && argc > 5) {
+        if (!strcmp(argv[5], "battery")) {
             puts("Current Battery Service state:");
             puts("  AC powered: false");
             puts("  level: 87");
@@ -44,18 +77,28 @@ int main(int argc, char **argv)
             puts("  status: 2");
             return 0;
         }
-        if (argc > 5 && !strcmp(argv[5], "iphonesubinfo")) {
+        if (!strcmp(argv[5], "iphonesubinfo")) {
             puts("Permission Denial: can't dump phone info");
             return 0;
         }
     }
-    if (argc > 4 && !strcmp(argv[4], "wm")) { puts("Physical size: 1440x2960"); return 0; }
-    if (argc > 4 && !strcmp(argv[4], "service")) {
-        puts("Result: Parcel(");
-        puts("  0x00000000: 00330035 00340035 00370038 00390036 '5.4.5.8.7.6.9.'");
-        puts("  0x00000010: 00310030 00330032 00350034 00370036 '0.1.2.3.4.5.6.7.'");
-        puts("  0x00000020: 00300000                            '..'");
+    if (!strcmp(sh, "service") && argc > 7 && !strcmp(argv[6], "iphonesubinfo")) {
+        if (!strcmp(argv[7], "1")) parcel("354879061234567");
+        else if (!strcmp(argv[7], "2")) parcel("354879061234575");
+        else puts("Result: Parcel(00000000    '....')");
         return 0;
     }
+    if (!strcmp(sh, "wm") && argc > 5) {
+        if (!strcmp(argv[5], "density")) puts("Physical density: 560");
+        else puts("Physical size: 1440x2960");
+        return 0;
+    }
+    if (!strcmp(sh, "df")) {
+        puts("Filesystem       1K-blocks     Used Available Use% Mounted on");
+        puts("/dev/block/dm-4  120000000 47000000  73000000  40% /data");
+        return 0;
+    }
+    if (!strcmp(sh, "id")) { puts("uid=2000(shell) gid=2000(shell) groups=2000(shell)"); return 0; }
+    if (!strcmp(sh, "which")) { puts(""); return 0; }
     return 0;
 }
