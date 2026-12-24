@@ -88,7 +88,7 @@ static void help_pull(void)
     outw(L"quiddreQIT pull [远端路径] [本地目录] [--serial 设备]\n\n");
     outw(L"  从手机往外拷文件，整目录也行。\n\n");
     outw(L"  默认拉 /sdcard/DCIM/Camera 到当前目录下 手机文件_日期时间。\n");
-    outw(L"  远端路径写 / 开头的绝对路径，比如 /sdcard/Download。\n");
+    outw(L"  远端路径要从 / 开头，比如 /sdcard/Download。\n");
 }
 
 static void help_dev(void)
