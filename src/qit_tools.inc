@@ -376,7 +376,8 @@ static int cmd_pull(int argc, wchar_t **argv)
         if (!p) p = strstr(buf, "file pulled");
         if (p) {
             char *q = p;
-            while (q > buf && q[-1] != '\n') q--;
+            while (q > buf && (q[-1] == ' ' || q[-1] == '\t')) q--;
+            while (q > buf && isdigit((unsigned char)q[-1])) q--;
             files = (int)strtol(q, NULL, 10);
         }
         {
