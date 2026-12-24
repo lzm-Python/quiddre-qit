@@ -4,6 +4,8 @@
  */
 #include <stdio.h>
 #include <string.h>
+#include <fcntl.h>
+#include <io.h>
 
 static void prop(const char *k)
 {
@@ -41,6 +43,9 @@ int main(int argc, char **argv)
     const char *a = argc > 1 ? argv[1] : "";
     const char *sh = argc > 4 ? argv[4] : "";
 
+    /* 截屏要吐二进制，必须先关掉 stdout 的 CRLF 转换 */
+    _setmode(_fileno(stdout), _O_BINARY);
+
     if (argc > 1 && !strcmp(a, "devices")) {
         puts("List of devices attached");
         puts("R58M12ABCDE\tdevice product:dream2lte model:SM_G955F");
@@ -52,6 +57,29 @@ int main(int argc, char **argv)
         return 0;
     }
     if (!strcmp(sh, "getprop")) { prop(argc > 5 ? argv[5] : ""); return 0; }
+
+    /* exec-out screencap -p：吐一张 1080x1920 的假 PNG 头 */
+    if (!strcmp(sh, "screencap")) {
+        static const unsigned char png[] = {
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+            0x00, 0x00, 0x04, 0x38, 0x00, 0x00, 0x07, 0x80,
+            0x08, 0x06, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44,
+            0xAE, 0x42, 0x60, 0x82
+        };
+        fwrite(png, 1, sizeof(png), stdout);
+        return 0;
+    }
+    /* pull：只回一句统计，QIT 靠这句话取文件数与速度 */
+    if (!strcmp(a, "pull") || (argc > 3 && !strcmp(argv[3], "pull"))) {
+        puts("1 file pulled. 3.4 MB/s (1234567 bytes in 0.345s)");
+        return 0;
+    }
+    /* reboot 系目标 */
+    if (argc > 3 && (!strcmp(argv[3], "reboot") || !strcmp(argv[3], "reboot_normal"))) {
+        return 0;
+    }
 
     if (!strcmp(sh, "cat") && argc > 5) {
         const char *p = argv[5];
