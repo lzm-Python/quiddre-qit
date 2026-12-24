@@ -258,10 +258,17 @@ static void print_device(const wchar_t *adb, const wchar_t *serial, int idx, int
             case 7: hs = L"过冷"; break;
             case 1: hs = L"未知"; break;
             }
-            outw(L"电池: %s%%  %s  %.2fV  %.1f℃\n",
-                 level[0] ? level : L"?", hs,
-                 volt[0] ? _wtoi(volt) / 1000.0 : 0.0,
-                 temp[0] ? _wtoi(temp) / 10.0 : 0.0);
+            {
+                wchar_t vs[32], ts[32];
+                int vmv = volt[0] ? _wtoi(volt) : 0;
+                int t10 = temp[0] ? _wtoi(temp) : 0;
+                if (vmv >= 1000 && vmv <= 5000) _snwprintf(vs, 32, L"%.2fV", vmv / 1000.0);
+                else wcscpy(vs, L"-");          /* 设备没填电压时不显示 0.00V */
+                if (t10 > 0) _snwprintf(ts, 32, L"%.1f℃", t10 / 10.0);
+                else wcscpy(ts, L"-");
+                outw(L"电池: %s%%  %s  %s  %s\n",
+                     level[0] ? level : L"?", hs, vs, ts);
+            }
         }
         {
             wchar_t full[32], design[32];
